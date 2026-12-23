@@ -47,7 +47,7 @@
         "pestphp/pest": "^2.36||^3.0||^4.6",
         "pestphp/pest-plugin-type-coverage": "^2.8.7||^3.6.1||^4.0",
         "phpstan/extension-installer": "^1.4",
-        "phpstan/phpstan": "^1.12||^2.1,<2.3.6",
+        "phpstan/phpstan": "^2.4.0",
         "symfony/polyfill-php85": "^1.33"
     },
     "autoload": {
