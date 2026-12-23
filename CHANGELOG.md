@@ -1,6 +1,6 @@
 # Release Notes
 
-## v4.0.0 - Unreleased
+## v4.0.0 - 2026-12-23
 
 The rewrite that was developed as v3 was never released; it ships as v4.0.0.
 
