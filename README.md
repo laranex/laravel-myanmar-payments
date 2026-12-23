@@ -1,270 +1,57 @@
 # Laravel Myanmar Payments
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/Laranex/laravel-myanmar-payments.svg?style=flat-square)](https://packagist.org/packages/Laranex/laravel-myanmar-payments)
-[![Total Downloads](https://img.shields.io/packagist/dt/Laranex/laravel-myanmar-payments.svg?style=flat-square)](https://packagist.org/packages/Laranex/laravel-myanmar-payments)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/laranex/laravel-myanmar-payments.svg?style=flat-square)](https://packagist.org/packages/laranex/laravel-myanmar-payments)
+[![Tests](https://github.com/laranex/laravel-myanmar-payments/actions/workflows/tests.yml/badge.svg)](https://github.com/laranex/laravel-myanmar-payments/actions/workflows/tests.yml)
+[![Total Downloads](https://img.shields.io/packagist/dt/laranex/laravel-myanmar-payments.svg?style=flat-square)](https://packagist.org/packages/laranex/laravel-myanmar-payments)
+[![License](https://img.shields.io/packagist/l/laranex/laravel-myanmar-payments.svg?style=flat-square)](LICENSE.md)
 
-A Laravel Package to deal with Payment Providers from Myanmar. This package can take care of PGW payments.
+Laravel integration for Myanmar payment gateways: KBZ Pay, Wave Pay, Wave Pay Mini App, AYA Pay, Yoma MMQR and CyberSource. Built on PHP Myanmar Payments. Facade and config, verified callbacks and test fakes. Built for humans and AI agents.
 
-Supported Payments are as follows.
+Every Myanmar payment gateway signs, sends and acknowledges payments its own way, with its own rules for amounts. Laravel Myanmar Payments puts KBZ Pay, Wave Pay, Wave Pay Mini App, AYA Pay, Yoma MMQR and CyberSource behind one facade. All gateway logic lives in [PHP Myanmar Payments](https://laranex.vercel.app/php-myanmar-payments/introduction); this package wires it into Laravel.
 
-- Wave Money
-- KBZPay
-- Cybersource
-- AYA Payment Gateway
-- Yoma MMQR
+## Why Laravel Myanmar Payments
 
-### Workflows
-- Client App - Server Workflow
-<br>
-<img src="docs/ClientAppServerPGW.png" alt="Client App - Server Workflow">
-
-- Server Side only Workflow
-<br>
-<img src="docs/ServerSideOnlyPGW.png" alt="Server Side only Workflow">
+- **One facade, every gateway.** `MyanmarPayments::kbzPay()`, `wavePay()`, `wavePayMiniApp()`, `ayaPay()`, `yomaMmqr()` and `cyberSource()`, configured from environment variables.
+- **A typed result for each flow.** Every payment returns a `RedirectPayment`, `FormPayment`, `QrPayment`, `AppPayment` or `MiniAppPayment`, so you always know what to do next. See [Payment Flows](https://laranex.vercel.app/laravel-myanmar-payments/payment-flows).
+- **Exact amounts.** Plain integers or `Amount` values, never floats, checked against each gateway's documented rules before any request is sent.
+- **Verified callbacks.** `handleCallback($request)` checks the gateway's signature against the exact body it sent and maps its status onto one `PaymentStatus` enum; `acknowledge($callback)` returns the response the gateway expects.
+- **Laravel all the way down.** Gateway calls go through the `Http` client, Yoma MMQR and Wave Pay Mini App tokens are shared through your cache store, and AYA Pay and CyberSource checkout forms open from an encrypted link.
+- **Easy to test.** `Http::fake()` sees every gateway call, the facade can be mocked, and signed callbacks can be posted to your own routes. See [Testing](https://laranex.vercel.app/laravel-myanmar-payments/testing).
+- **Your webhooks, your storage.** The package never stores webhooks; the docs show the recommended store, acknowledge and process-once flow as sample code. See [Handling Webhooks](https://laranex.vercel.app/laravel-myanmar-payments/webhooks).
+- **Ready for AI agents.** An agent skill, installed by Laravel Boost or `npx skills add`, teaches coding agents to use the package correctly.
 
 ## Installation
 
-You can install the package via composer:
+> **Requires** PHP 8.1+ and Laravel 10 to 13.
 
 ```bash
 composer require laranex/laravel-myanmar-payments
 ```
 
-## Configuration
+## Documentation
 
-```bash
-  php artisan vendor:publish --tag="laravel-myanmar-payments"
-```
+The full documentation lives at **[laranex.vercel.app/laravel-myanmar-payments](https://laranex.vercel.app/laravel-myanmar-payments)**:
 
-## Upgrade Guide
-
-- v1 -> v2
-    - Backup & Delete the existing config/laravel-myanmar-payments.php (if only published before)
-    - Publish the new config/laravel-myanmar-payments, and re-merge the old config/laravel-myanmar-payments.php
-    - Update .env (KBZ Pay is supported now)
-
-[Wave Money Configuration](https://github.com/DigitalMoneyMyanmar/wppg-documentation#23-environment)
-[KBZ Pay Configuration](https://wap.kbzpay.com/pgw/uat/api/#/en/dashboard)
-
-## Usage
-
-```php
-use Laranex\LaravelMyanmarPayments\LaravelMyanmarPaymentsFacade;
-
-
-# WAVEMONEY
-# Payment Screen
-LaravelMyanmarPaymentsFacade::channel('wave_money')
-    ->getPaymentScreenUrl($items, $orderId, $amount, $merchantReferenceId, $backendResultUrl, $frontendResultUrl, $paymentDescription)
-# Validate Response Signature
-Laranex\LaravelMyanmarPayments\LaravelMyanmarPaymentsFacade::channel("wave_money")
-    ->verifyWaveSignature($request)
-
-#KBZ PAY
-# PWA URL
-LaravelMyanmarPaymentsFacade::channel("kbz_pay.pwaapp")
-    ->getPaymentScreenUrl($orderId, $amount, $nonceStr,  $backendResultUrl)
-# QR Code
-LaravelMyanmarPaymentsFacade::channel("kbz_pay.qr")
-    ->getPaymentQr($orderId, $amount, $nonceStr,  $backendResultUrl)
-
-# In App
-LaravelMyanmarPaymentsFacade::channel("kbz_pay.app")->getPaymentData($orderId, $amount, $nonceStr, $backendResultUrl);
-
-# $nonceStr should be at least 32 characters long, uppercase & numbers according to KbzPay Documentation
-
-# Validate Response Signature
-LaravelMyanmarPaymentsFacade::channel("kbz_pay.qr")
-    verifySignature($request)
-
-#Cybersource
-# Secure Acceptance
-LaravelMyanmarPaymentsFacade::channel("cyber_source.secure_acceptance")
-    ->getPaymentData($transactionId, $referenceNumber, $amount)
-    
-# Validate Request Signature
-LaravelMyanmarPaymentsFacade::channel("cyber_source.secure_acceptance")
-    ->verifySignature($request)
-
-
-# AYA Payment Gateway
-# Request available payment methods
-LaravelMyanmarPaymentsFacade::channel("aya_pgw")
-    ->getPaymentServices()
-# Payment Screen Payload
-LaravelMyanmarPaymentsFacade::channel("aya_pgw")
-    ->paymentRequest($orderId, $amount, $channel, $method, $currencyCode)
-# Enquiry Payment Status
-LaravelMyanmarPaymentsFacade::channel("aya_pgw")
-    ->paymentEnquiry($orderId)
-# Validate Response Payload Signature
-LaravelMyanmarPaymentsFacade::channel("aya_pgw")
-    ->verifySignature($payload, $checkSum)
-
-
-# Yoma MMQR
-# Checkout an order & generate its QR in one call
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->getPaymentQr($orderNumber, $amount, $description)
-# Or run the two steps separately
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->checkoutOrder($orderNumber, $amount, $description)
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->generateQr($orderNumber)
-# Enquiry Payment Status with the refLabel returned by the QR
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->checkPaymentStatus($refLabel)
-# Validate Callback Signature
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->verifySignature($request)
-
-# $orderNumber is limited to 20 characters and $description to 50 characters. The QR comes
-# back as a base64 PNG that is only payable for 120 seconds, see the Yoma MMQR section below.
-```
-
-
-For more api options, you can read the composition of the
-- Wave Money function [here](src/WaveMoney.php)
-- KBZ Pay
-  - [PWA](src/KbzPayPwa.php)
-  - [QR](src/KbzPayQr.php)
-  - [InApp](src/KbzPayApp.php)
-- Cybersource 
-  - [Secure Acceptance](src/CyberSourceSecureAcceptance.php)
-- AYA Payment Gateway [here](src/AyaPgw.php)
-- Yoma MMQR [here](src/YomaMmqr.php)
-
-## Yoma MMQR
-
-Yoma issues a MyanmarPay QR per order. It is the only gateway in this package that
-authenticates with an access token instead of signing each request on its own, and that token
-is deliberately not cached, so a fresh one is requested per call and nothing here holds state
-between requests. Cache it in your application if the extra round trip ever matters.
-
-### Environment
-
-```dotenv
-YOMA_MMQR_BASE_URL=https://devapi.yomabank.net
-YOMA_MMQR_API_VERSION=v1rc
-YOMA_MMQR_MERCHANT_ID=
-YOMA_MMQR_CLIENT_ID=
-YOMA_MMQR_CLIENT_SECRET=
-YOMA_MMQR_WEBHOOK_SECRET=
-YOMA_MMQR_WEBHOOK_HASHKEY=
-```
-
-The merchant id, the client id & secret and the webhook hash key all come from Yoma. The base
-url and api version above are the UAT pair, swap both for the production pair Yoma hands over.
-The webhook secret is the one you shared with Yoma for callbacks, see below, and can be left
-unset; the webhook hash key is a separate credential and is required to verify callbacks.
-
-### Paying an order
-
-An order is checked out once, then a QR is generated against it. `getPaymentQr()` does both.
-
-```php
-$qr = LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->getPaymentQr($orderNumber, $amount, $description);
-
-# ["refLabel" => "100000083331", "qrString" => "iVBORw0KGgo...", "expiresInSeconds" => 120]
-```
-
-`$orderNumber` is limited to 20 characters, `$description` to 50, and `$amount` must be numeric
-and greater than 0. Anything else throws before a request is sent.
-
-Yoma rejects a second checkout of an order number it already knows, so renewing a lapsed QR
-means calling `generateQr()` on its own rather than `getPaymentQr()` again. Run the two steps
-separately when an order outlives its first QR.
-
-```php
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->checkoutOrder($orderNumber, $amount, $description)   # once per order
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->generateQr($orderNumber)                             # once per QR
-```
-
-### Displaying the QR
-
-`qrString` is an already rendered PNG in base64, a full MyanmarPay slip showing the merchant
-and the amount, so display it as is and skip the QR encoding library. This differs from
-`kbz_pay.qr`, which returns a QR payload string you render yourself.
-
-```blade
-<img src="data:image/png;base64,{{ $qr['qrString'] }}">
-```
-
-A QR stays payable for 120 seconds. Yoma reports no deadline of its own, so `expiresInSeconds`
-is added by this package and counts from the moment the response lands, which makes it stale
-as soon as it is stored. Turn it into a deadline on arrival instead.
-
-```js
-const expiresAt = Date.now() + data.expiresInSeconds * 1000
-```
-
-### Payment status
-
-Every `generateQr()` mints a new `refLabel` and retires the one before it, so only the newest
-label of an order answers.
-
-```php
-LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")
-    ->checkPaymentStatus($refLabel)
-
-# ["refLabel" => "100000083331", "paymentStatus" => "PENDING"]   # SUCCESS once paid
-```
-
-Yoma answers business failures with a 200 status and an `errorCode` in the body, so this
-package inspects the body and throws rather than handing back a misleading payload. A label
-that can no longer be paid therefore raises an `Exception` instead of returning a status:
-`QR EXPIRED` ("Qr has been expired.") for a lapsed QR, `MMQR FAILURE` ("Mmqr responds empty
-response.") for one that has been retired by a newer QR. Poll with the newest label and treat
-a throw as a cue to generate the next QR.
-
-### Callback
-
-Yoma posts `orderNumber`, `status` and `hashValue` to the callback url registered with them.
-
-```php
-Route::post("/payments/yoma-mmqr/callback", function (Request $request) {
-    abort_unless(
-        LaravelMyanmarPaymentsFacade::channel("yoma_mmqr")->verifySignature($request),
-        401
-    );
-
-    # $request->get("orderNumber"), $request->get("status")
-})->withoutMiddleware(VerifyCsrfToken::class);
-```
-
-The hash is HMAC-SHA256 of the payload `orderNumber=xxxx&status=xxxx`, keyed with the order
-number prefixed to the webhook hash key, as Yoma's payment hub computes it. `verifySignature()`
-throws when no hash key is configured, since without one the signature would be forgeable.
-
-Set `YOMA_MMQR_WEBHOOK_SECRET` to the secret you shared with Yoma and the `X-Webhook-Secret`
-header of the callback is asserted against it as well, before the hash is even computed. Leave
-it unset and the header is not checked, which is what merchants who never shared a secret with
-Yoma want, since none is sent to them.
-
-### Changelog
-
-Please see [CHANGELOG](CHANGELOG.md) for more information what has changed recently.
-
-## Contributing
-
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
-
-### Security
-
-If you discover any security related issues, please email naythukhant644@gmail.com instead of using the issue tracker.
-
-## Contributors
-
-- [Nay Thu Khant](https://github.com/naythukhant)
-- [Thin Aung](https://github.com/makgsoewar)
-- [Pai Soe Htike](https://github.com/paisoedev)
-
+- [Introduction](https://laranex.vercel.app/laravel-myanmar-payments/introduction): what Laravel Myanmar Payments does and why to use it
+- [Installation](https://laranex.vercel.app/laravel-myanmar-payments/installation): auto-discovery, publishing the config and what the package provides
+- [AI Agent Skill](https://laranex.vercel.app/laravel-myanmar-payments/ai-agent-skill): installing the agent skill with Laravel Boost or `npx skills add`
+- [Configuration](https://laranex.vercel.app/laravel-myanmar-payments/configuration): environment variables, endpoints, UAT testing, the HTTP client, the auto-submit form route and the cache
+- [Amounts](https://laranex.vercel.app/laravel-myanmar-payments/amounts): exact amounts and each gateway's rules for decimals and minimums
+- [Payment Flows](https://laranex.vercel.app/laravel-myanmar-payments/payment-flows): redirect, form, QR and app payments and the typed result each returns
+- [Callbacks & Status](https://laranex.vercel.app/laravel-myanmar-payments/callbacks): verifying callbacks, `PaymentStatus`, acknowledging and status checks
+- [Handling Webhooks](https://laranex.vercel.app/laravel-myanmar-payments/webhooks): the recommended verify, store, acknowledge and process-once flow
+- [Testing](https://laranex.vercel.app/laravel-myanmar-payments/testing): `Http::fake()`, signed callbacks, mocking the facade and following form links
+- [Upgrading](https://laranex.vercel.app/laravel-myanmar-payments/upgrading): upgrading from v2.2.7 to v4.0.0
+- [KBZ Pay](https://laranex.vercel.app/laravel-myanmar-payments/drivers/kbz-pay): PWA redirect, QR and in-app payments, status checks and callbacks
+- [Wave Pay](https://laranex.vercel.app/laravel-myanmar-payments/drivers/wave-pay): redirect payments with line items and callbacks
+- [Wave Pay Mini App](https://laranex.vercel.app/laravel-myanmar-payments/drivers/wave-pay-mini-app): payments inside the WavePay app, access tokens, the signed `makePayment` payload and callbacks
+- [AYA Pay](https://laranex.vercel.app/laravel-myanmar-payments/drivers/aya-pay): the AYA Payment Gateway hosted checkout, channel discovery, status checks and callbacks
+- [Yoma MMQR](https://laranex.vercel.app/laravel-myanmar-payments/drivers/yoma-mmqr): QR images, QR renewal, status checks and callbacks
+- [CyberSource](https://laranex.vercel.app/laravel-myanmar-payments/drivers/cyber-source): Secure Acceptance card payments with a signed hosted checkout form
+- [Results](https://laranex.vercel.app/laravel-myanmar-payments/references/results): every field of `RedirectPayment`, `FormPayment`, `QrPayment` and `AppPayment`
+- [PaymentCallback & Status](https://laranex.vercel.app/laravel-myanmar-payments/references/payment-callback): every field of `PaymentCallback`, `PaymentStatusResult` and `PaymentStatus`
+- [Errors](https://laranex.vercel.app/laravel-myanmar-payments/references/errors): validation, API, signature and configuration errors
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
-
-
+MIT. See [LICENSE.md](LICENSE.md).
